@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bauchi Evaluation Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #0F1419;
+      color: #E7E9EA;
+      min-height: 100vh;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    button:hover { opacity: 0.9; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1C2028; }
+    ::-webkit-scrollbar-thumb { background: #2F3336; border-radius: 3px; }
+  </style>
+<base target="_blank">
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const phases = [
+      {
+        id: 1,
+        name: "Inception & Document Recovery",
+        weeks: "Weeks 1–3",
+        dates: "May 19 – Jun 6",
+        color: "#2E5090",
+        tasks: [
+          { id: "e1", label: "Submit ethics application (NHREC + Bauchi SHREC)", week: 1, critical: true },
+          { id: "e2", label: "Submit waiver of consent for programme data", week: 1, critical: true },
+          { id: "d1", label: "Send formal document request letter to BSPHCDA", week: 1, critical: true },
+          { id: "d2", label: "Name BSPHCDA document focal person", week: 1, critical: false },
+          { id: "d3", label: "Set up document tracking spreadsheet", week: 1, critical: false },
+          { id: "t1", label: "Confirm qualitative lead (external)", week: 1, critical: true },
+          { id: "t2", label: "Confirm M&E specialist / data analyst", week: 1, critical: false },
+          { id: "t3", label: "Begin enumerator recruitment (8 needed)", week: 1, critical: false },
+          { id: "t4", label: "Confirm second taxonomy scorer", week: 1, critical: false },
+          { id: "t5", label: "Confirm bilingual transcribers", week: 1, critical: false },
+          { id: "o1", label: "Create OSF project", week: 1, critical: false },
+          { id: "dr1", label: "Begin desk review of received documents", week: 2, critical: false },
+          { id: "dr2", label: "Score baseline taxonomy (planned archetype)", week: 2, critical: true },
+          { id: "ia1", label: "Adapt caregiver household survey", week: 2, critical: true },
+          { id: "ia2", label: "Adapt frontline-worker survey", week: 2, critical: false },
+          { id: "ia3", label: "Draft KII guides (state + LGA)", week: 2, critical: false },
+          { id: "ia4", label: "Draft FGD guides (caregiver, FW, trad/religious)", week: 2, critical: false },
+          { id: "tr1", label: "Send instruments for forward-back translation", week: 2, critical: true },
+          { id: "rc1", label: "Cross-check instruments against StaRI checklist", week: 2, critical: false },
+          { id: "rc2", label: "Cross-check against COREQ checklist", week: 2, critical: false },
+          { id: "p1", label: "Pilot instruments in 1 LGA", week: 3, critical: true },
+          { id: "p2", label: "Revise instruments after piloting", week: 3, critical: false },
+          { id: "ci1", label: "Conduct 6–8 cognitive interviews", week: 3, critical: true },
+          { id: "et1", label: "Train 8 enumerators", week: 3, critical: true },
+          { id: "pr1", label: "Draft OSF pre-registration", week: 3, critical: false },
+          { id: "ir1", label: "Write and submit inception report", week: 3, critical: true },
+        ]
+      },
+      {
+        id: 2,
+        name: "Quantitative Data Collection",
+        weeks: "Weeks 4–7",
+        dates: "Jun 9 – Jul 4",
+        color: "#3A7CA5",
+        tasks: [
+          { id: "ec1", label: "Confirm ethics approval received", week: 4, critical: true },
+          { id: "osf1", label: "Finalise and submit OSF pre-registration", week: 4, critical: true },
+          { id: "cs1", label: "Deploy caregiver survey across 9 LGAs", week: 4, critical: true },
+          { id: "fw1", label: "Deploy frontline-worker survey", week: 4, critical: false },
+          { id: "lq1", label: "Deploy LQAS coverage assessment", week: 4, critical: true },
+          { id: "dq1", label: "Daily data quality checks on ODK submissions", week: 4, critical: true },
+          { id: "kd1", label: "Clean Kobo monitor dataset (248 submissions)", week: 5, critical: false },
+          { id: "kd2", label: "Clean Knowledge Check dataset (506 respondents)", week: 5, critical: false },
+          { id: "co1", label: "Begin retrospective costing data assembly", week: 5, critical: false },
+          { id: "co2", label: "Assemble standalone round cost data (comparator)", week: 6, critical: false },
+          { id: "ra1", label: "Begin rolling descriptive analysis", week: 7, critical: true },
+          { id: "ra2", label: "Produce rapid-analysis brief", week: 7, critical: true },
+        ]
+      },
+      {
+        id: 3,
+        name: "Qualitative Data Collection",
+        weeks: "Weeks 8–9",
+        dates: "Jul 7 – Jul 18",
+        color: "#5B9F4D",
+        tasks: [
+          { id: "ho1", label: "Revise KII/FGD guides with quantitative findings", week: 8, critical: true },
+          { id: "ho2", label: "Brief qualitative field team", week: 8, critical: false },
+          { id: "ki1", label: "Conduct state-level KIIs (8–12)", week: 8, critical: true },
+          { id: "ki2", label: "Conduct LGA-level KIIs (2 × 9 LGAs)", week: 8, critical: true },
+          { id: "fg1", label: "Conduct frontline-worker FGDs (1–2 per LGA)", week: 8, critical: true },
+          { id: "fg2", label: "Conduct caregiver FGDs (2 per LGA)", week: 9, critical: true },
+          { id: "fg3", label: "Conduct trad/religious leader FGDs (1 per LGA)", week: 9, critical: false },
+          { id: "sl1", label: "Maintain saturation log after every 3rd KII / 2nd FGD", week: 8, critical: true },
+          { id: "rj1", label: "Write reflexive journal entries daily", week: 8, critical: false },
+        ]
+      },
+      {
+        id: 4,
+        name: "Integration, Validation & Reporting",
+        weeks: "Weeks 10–13",
+        dates: "Jul 21 – Aug 15",
+        color: "#D4760A",
+        tasks: [
+          { id: "tx1", label: "Transcribe and translate all Hausa audio", week: 10, critical: true },
+          { id: "fa1", label: "Framework analysis: deductive coding", week: 10, critical: true },
+          { id: "fa2", label: "Framework analysis: inductive coding", week: 10, critical: false },
+          { id: "ic1", label: "Inter-coder reliability testing (15–20% of transcripts)", week: 11, critical: true },
+          { id: "ir2", label: "Inter-rater reliability on taxonomy scores", week: 11, critical: true },
+          { id: "jd1", label: "Build taxonomy-fidelity joint display", week: 11, critical: true },
+          { id: "eq1", label: "Run equity disaggregation on all RQ3 indicators", week: 11, critical: true },
+          { id: "mc1", label: "Member-checking sessions (4–6 participants)", week: 12, critical: true },
+          { id: "dr3", label: "Draft state evaluation report", week: 12, critical: true },
+          { id: "eb1", label: "Write evidence brief (2–4 pages)", week: 13, critical: false },
+          { id: "vw1", label: "Hold validation workshop with BSPHCDA & partners", week: 13, critical: true },
+          { id: "rp1", label: "Package replication-ready evaluation kit", week: 13, critical: false },
+        ]
+      },
+      {
+        id: 5,
+        name: "Manuscript Development",
+        weeks: "Months 4–12",
+        dates: "Aug 2026 – May 2027",
+        color: "#8B3A8B",
+        tasks: [
+          { id: "m1a", label: "Draft Manuscript 1 (implementation fidelity)", week: 14, critical: true },
+          { id: "m1b", label: "Internal review of Manuscript 1", week: 18, critical: false },
+          { id: "m1c", label: "Submit Manuscript 1", week: 20, critical: true },
+          { id: "m2a", label: "Draft Manuscript 2 (taxonomy validation)", week: 16, critical: false },
+          { id: "m2b", label: "Submit Manuscript 2", week: 24, critical: true },
+          { id: "m3a", label: "Decide: proceed with Manuscript 3 (costing)?", week: 13, critical: true },
+          { id: "m3b", label: "Draft and submit Manuscript 3 (if proceeding)", week: 28, critical: false },
+        ]
+      }
+    ];
+
+    const milestones = [
+      { date: "May 19", label: "Study starts", week: 1 },
+      { date: "Jun 6", label: "Inception report due", week: 3 },
+      { date: "Jun 9", label: "Quantitative fieldwork begins", week: 4 },
+      { date: "Jul 4", label: "Rapid-analysis brief", week: 7 },
+      { date: "Jul 7", label: "Qualitative fieldwork begins", week: 8 },
+      { date: "Aug 15", label: "Final report & validation workshop", week: 13 },
+      { date: "Jan 2027", label: "Manuscript 1 submitted", week: 20 },
+    ];
+
+    function Dashboard() {
+      const [checked, setChecked] = useState(() => {
+        const saved = localStorage.getItem("bauchi-dashboard-checked");
+        return saved ? JSON.parse(saved) : {};
+      });
+      const [activePhase, setActivePhase] = useState(1);
+      const [filter, setFilter] = useState("all");
+
+      useEffect(() => {
+        localStorage.setItem("bauchi-dashboard-checked", JSON.stringify(checked));
+      }, [checked]);
+
+      const toggle = (id) => {
+        setChecked(prev => ({ ...prev, [id]: !prev[id] }));
+      };
+
+      const getPhaseProgress = (phase) => {
+        const total = phase.tasks.length;
+        const done = phase.tasks.filter(t => checked[t.id]).length;
+        return { total, done, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
+      };
+
+      const overallProgress = () => {
+        const allTasks = phases.flatMap(p => p.tasks);
+        const done = allTasks.filter(t => checked[t.id]).length;
+        return { total: allTasks.length, done, pct: Math.round((done / allTasks.length) * 100) };
+      };
+
+      const overall = overallProgress();
+      const currentPhase = phases.find(p => p.id === activePhase);
+      const currentProgress = getPhaseProgress(currentPhase);
+
+      const filteredTasks = currentPhase.tasks.filter(t => {
+        if (filter === "critical") return t.critical;
+        if (filter === "pending") return !checked[t.id];
+        if (filter === "done") return checked[t.id];
+        return true;
+      });
+
+      const weekGroups = {};
+      filteredTasks.forEach(t => {
+        const w = t.week;
+        if (!weekGroups[w]) weekGroups[w] = [];
+        weekGroups[w].push(t);
+      });
+
+      return (
+        <div style={{
+          fontFamily: "'DM Sans', sans-serif",
+          background: "#0F1419",
+          color: "#E7E9EA",
+          minHeight: "100vh",
+          padding: "24px",
+          maxWidth: 1200,
+          margin: "0 auto",
+        }}>
+          {/* Header */}
+          <div style={{ marginBottom: 32 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
+              <div style={{
+                width: 10, height: 10, borderRadius: "50%",
+                background: "#00BA7C", boxShadow: "0 0 8px #00BA7C88",
+                animation: "pulse 2s infinite",
+              }} />
+              <span style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 2, color: "#71767B", fontWeight: 600 }}>
+                Live Tracker
+              </span>
+            </div>
+            <h1 style={{
+              fontSize: 28, fontWeight: 700, margin: 0, lineHeight: 1.2,
+              background: "linear-gradient(135deg, #E7E9EA 0%, #8899A6 100%)",
+              WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+            }}>
+              Bauchi Evaluation Dashboard
+            </h1>
+            <p style={{ color: "#71767B", fontSize: 13, margin: "4px 0 0" }}>
+              SCIDaR | SARMAAN II × Polio Integration | May 2026 – May 2027
+            </p>
+          </div>
+
+          {/* Overall Progress */}
+          <div style={{
+            background: "#1C2028",
+            borderRadius: 16,
+            padding: "20px 24px",
+            marginBottom: 24,
+            border: "1px solid #2F3336",
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>Overall Progress</span>
+              <span style={{ fontSize: 28, fontWeight: 700, color: "#00BA7C" }}>{overall.pct}%</span>
+            </div>
+            <div style={{ background: "#2F3336", borderRadius: 8, height: 8, overflow: "hidden" }}>
+              <div style={{
+                width: `${overall.pct}%`,
+                height: "100%",
+                background: "linear-gradient(90deg, #00BA7C, #1DA1F2)",
+                borderRadius: 8,
+                transition: "width 0.5s ease",
+              }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, color: "#71767B" }}>
+              <span>{overall.done} of {overall.total} tasks completed</span>
+              <span>{overall.total - overall.done} remaining</span>
+            </div>
+          </div>
+
+          {/* Phase Selector */}
+          <div style={{
+            display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap",
+          }}>
+            {phases.map(p => {
+              const prog = getPhaseProgress(p);
+              const isActive = p.id === activePhase;
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => setActivePhase(p.id)}
+                  style={{
+                    background: isActive ? p.color : "#1C2028",
+                    border: `1px solid ${isActive ? p.color : "#2F3336"}`,
+                    borderRadius: 12,
+                    padding: "12px 16px",
+                    color: isActive ? "#fff" : "#8899A6",
+                    cursor: "pointer",
+                    flex: "1 1 0",
+                    minWidth: 140,
+                    textAlign: "left",
+                    transition: "all 0.2s",
+                  }}
+                >
+                  <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.8, marginBottom: 4 }}>
+                    Phase {p.id}
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, lineHeight: 1.3 }}>
+                    {p.name}
+                  </div>
+                  <div style={{ fontSize: 11, color: isActive ? "rgba(255,255,255,0.7)" : "#71767B" }}>
+                    {p.dates}
+                  </div>
+                  <div style={{
+                    background: isActive ? "rgba(255,255,255,0.2)" : "#2F3336",
+                    borderRadius: 4, height: 4, marginTop: 8, overflow: "hidden",
+                  }}>
+                    <div style={{
+                      width: `${prog.pct}%`, height: "100%",
+                      background: isActive ? "#fff" : p.color,
+                      borderRadius: 4, transition: "width 0.3s",
+                    }} />
+                  </div>
+                  <div style={{ fontSize: 10, marginTop: 4, color: isActive ? "rgba(255,255,255,0.6)" : "#71767B" }}>
+                    {prog.done}/{prog.total}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Milestones Timeline */}
+          <div style={{
+            background: "#1C2028", borderRadius: 16, padding: "16px 24px",
+            marginBottom: 24, border: "1px solid #2F3336",
+          }}>
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: "#8899A6" }}>
+              Key Milestones
+            </div>
+            <div style={{ display: "flex", gap: 0, alignItems: "flex-start", overflowX: "auto", paddingBottom: 8 }}>
+              {milestones.map((m, i) => (
+                <div key={i} style={{ flex: "1 0 auto", minWidth: 90, textAlign: "center", position: "relative" }}>
+                  <div style={{
+                    width: 12, height: 12, borderRadius: "50%",
+                    background: i === 0 ? "#00BA7C" : "#2F3336",
+                    border: `2px solid ${i === 0 ? "#00BA7C" : "#71767B"}`,
+                    margin: "0 auto 8px",
+                    position: "relative", zIndex: 2,
+                  }} />
+                  {i < milestones.length - 1 && (
+                    <div style={{
+                      position: "absolute", top: 6, left: "50%", width: "100%",
+                      height: 2, background: "#2F3336", zIndex: 1,
+                    }} />
+                  )}
+                  <div style={{ fontSize: 11, fontWeight: 600, color: "#E7E9EA" }}>{m.date}</div>
+                  <div style={{ fontSize: 10, color: "#71767B", lineHeight: 1.3, marginTop: 2 }}>{m.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Filter Tabs */}
+          <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+            {[
+              { key: "all", label: "All Tasks" },
+              { key: "critical", label: "🔴 Critical" },
+              { key: "pending", label: "Pending" },
+              { key: "done", label: "✓ Done" },
+            ].map(f => (
+              <button
+                key={f.key}
+                onClick={() => setFilter(f.key)}
+                style={{
+                  background: filter === f.key ? "#2F3336" : "transparent",
+                  border: `1px solid ${filter === f.key ? "#71767B" : "#2F3336"}`,
+                  borderRadius: 20, padding: "6px 14px",
+                  color: filter === f.key ? "#E7E9EA" : "#71767B",
+                  fontSize: 12, fontWeight: 500, cursor: "pointer",
+                }}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Task List */}
+          <div style={{
+            background: "#1C2028", borderRadius: 16, border: "1px solid #2F3336",
+            overflow: "hidden",
+          }}>
+            <div style={{
+              padding: "16px 24px",
+              borderBottom: "1px solid #2F3336",
+              display: "flex", justifyContent: "space-between", alignItems: "center",
+            }}>
+              <div>
+                <span style={{ fontSize: 16, fontWeight: 600 }}>
+                  Phase {currentPhase.id}: {currentPhase.name}
+                </span>
+                <span style={{ fontSize: 12, color: "#71767B", marginLeft: 12 }}>
+                  {currentPhase.dates}
+                </span>
+              </div>
+              <span style={{
+                fontSize: 13, fontWeight: 600,
+                color: currentPhase.color,
+              }}>
+                {currentProgress.pct}% complete
+              </span>
+            </div>
+
+            {Object.keys(weekGroups).sort((a, b) => a - b).map(week => (
+              <div key={week}>
+                <div style={{
+                  padding: "10px 24px",
+                  background: "#171B20",
+                  fontSize: 12, fontWeight: 600,
+                  color: "#71767B",
+                  borderBottom: "1px solid #2F3336",
+                  textTransform: "uppercase",
+                  letterSpacing: 1,
+                }}>
+                  {parseInt(week) <= 13 ? `Week ${week}` : `Month ${Math.ceil((parseInt(week) - 13) / 4) + 3}`}
+                </div>
+                {weekGroups[week].map(task => (
+                  <div
+                    key={task.id}
+                    onClick={() => toggle(task.id)}
+                    style={{
+                      padding: "14px 24px",
+                      borderBottom: "1px solid #2F3336",
+                      display: "flex", alignItems: "center", gap: 14,
+                      cursor: "pointer",
+                      background: checked[task.id] ? "#1A2E1F" : "transparent",
+                      transition: "background 0.2s",
+                    }}
+                  >
+                    <div style={{
+                      width: 22, height: 22, borderRadius: 6, flexShrink: 0,
+                      border: checked[task.id] ? "none" : `2px solid ${task.critical ? "#F4212E" : "#71767B"}`,
+                      background: checked[task.id]
+                        ? "linear-gradient(135deg, #00BA7C, #00D68F)"
+                        : "transparent",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      transition: "all 0.2s",
+                    }}>
+                      {checked[task.id] && (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      )}
+                    </div>
+                    <span style={{
+                      fontSize: 14,
+                      color: checked[task.id] ? "#71767B" : "#E7E9EA",
+                      textDecoration: checked[task.id] ? "line-through" : "none",
+                      flex: 1,
+                    }}>
+                      {task.label}
+                    </span>
+                    {task.critical && !checked[task.id] && (
+                      <span style={{
+                        fontSize: 10, fontWeight: 600, padding: "2px 8px",
+                        background: "rgba(244,33,46,0.15)", color: "#F4212E",
+                        borderRadius: 10, textTransform: "uppercase", letterSpacing: 0.5,
+                      }}>
+                        Critical
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          {/* Quick Reference */}
+          <div style={{
+            marginTop: 24, background: "#1C2028", borderRadius: 16,
+            padding: "20px 24px", border: "1px solid #2F3336",
+          }}>
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: "#8899A6" }}>
+              Quick Reference
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              {[
+                { label: "Total LGAs", value: "9" },
+                { label: "Caregiver sample", value: "1,260" },
+                { label: "FW sample", value: "180–270" },
+                { label: "Settlement strata", value: "4" },
+                { label: "HH per stratum", value: "35" },
+                { label: "Taxonomy dimensions", value: "13" },
+                { label: "OPV target", value: "0–59 months" },
+                { label: "AZM target", value: "1–59 months" },
+              ].map((item, i) => (
+                <div key={i} style={{
+                  background: "#171B20", borderRadius: 10, padding: "10px 14px",
+                  display: "flex", justifyContent: "space-between", alignItems: "center",
+                }}>
+                  <span style={{ fontSize: 12, color: "#71767B" }}>{item.label}</span>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: "#E7E9EA" }}>{item.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ textAlign: "center", marginTop: 24, fontSize: 11, color: "#71767B" }}>
+            Progress auto-saves to browser localStorage
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<Dashboard />);
+  </script>
+</body>
+</html>
